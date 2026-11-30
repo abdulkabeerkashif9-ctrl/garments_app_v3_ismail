@@ -3,5 +3,5 @@
 *.egg-info
 *.swp
 tags
-garments_app/docs/current
+garments_app_ismail/docs/current
 node_modules/

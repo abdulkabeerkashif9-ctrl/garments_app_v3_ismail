@@ -3,7 +3,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 # 2026-09-28 - Sales Order Item's custom_gsm (and custom_total_packs, added
 # in the same fixture) reported as not showing up on the live site even
-# after the fixture file (garments_app/custom/sales_order_item.json) was
+# after the fixture file (garments_app_ismail/custom/sales_order_item.json) was
 # deployed and `bench migrate` run - same symptom as the Weaving Contract
 # property setters that also weren't syncing from their Customize Form
 # fixture. Rather than depend on that fixture-sync mechanism again, force

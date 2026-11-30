@@ -3,7 +3,7 @@ frappe.ui.form.on('Sales Order', {
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__('Towel Costing Sheet'), function() {
 				erpnext.utils.map_current_doc({
-					method: "garments_app_v3_ismail.garments_app.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
+					method: "garments_app_v3_ismail.garments_app_ismail.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
 					source_doctype: "Towel Costing Sheet",
 					target: frm,
 					setters: {},
