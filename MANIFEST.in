@@ -4,15 +4,15 @@ include *.json
 include *.md
 include *.py
 include *.txt
-recursive-include garments_app_v3 *.css
-recursive-include garments_app_v3 *.csv
-recursive-include garments_app_v3 *.html
-recursive-include garments_app_v3 *.ico
-recursive-include garments_app_v3 *.js
-recursive-include garments_app_v3 *.json
-recursive-include garments_app_v3 *.md
-recursive-include garments_app_v3 *.png
-recursive-include garments_app_v3 *.py
-recursive-include garments_app_v3 *.svg
-recursive-include garments_app_v3 *.txt
-recursive-exclude garments_app_v3 *.pyc
+recursive-include garments_app_v3_ismail *.css
+recursive-include garments_app_v3_ismail *.csv
+recursive-include garments_app_v3_ismail *.html
+recursive-include garments_app_v3_ismail *.ico
+recursive-include garments_app_v3_ismail *.js
+recursive-include garments_app_v3_ismail *.json
+recursive-include garments_app_v3_ismail *.md
+recursive-include garments_app_v3_ismail *.png
+recursive-include garments_app_v3_ismail *.py
+recursive-include garments_app_v3_ismail *.svg
+recursive-include garments_app_v3_ismail *.txt
+recursive-exclude garments_app_v3_ismail *.pyc

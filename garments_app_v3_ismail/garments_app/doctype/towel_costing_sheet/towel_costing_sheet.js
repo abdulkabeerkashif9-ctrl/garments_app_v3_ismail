@@ -9,7 +9,7 @@ frappe.ui.form.on('Towel Costing Sheet', {
 		if (!frm.is_new()) {
 			frm.add_custom_button(__('Sales Order'), function() {
 				frappe.model.open_mapped_doc({
-					method: "garments_app_v3.garments_app.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
+					method: "garments_app_v3_ismail.garments_app.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
 					frm: frm
 				})
 			}, __('Create'))

@@ -4,7 +4,7 @@ from frappe.utils import flt
 # Computes the two new tables added to Towel Costing Sheet (2026-09-15,
 # feature v3): Trims/Consumption (`trims`) and Costing Total
 # (`costing_total`). Wired as a "Towel Costing Sheet": {"validate": ...}
-# doc_event in garments_app_v3's hooks.py rather than edited into the
+# doc_event in garments_app_v3_ismail's hooks.py rather than edited into the
 # doctype's own controller, since I don't have a current copy of
 # towel_costing_sheet.py to safely extend without risking whatever
 # existing logic (total_ratio/total_cost etc.) already lives there -

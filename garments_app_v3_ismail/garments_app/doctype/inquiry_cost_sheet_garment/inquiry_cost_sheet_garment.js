@@ -34,7 +34,7 @@ frappe.ui.form.on('Inquiry Cost Sheet Garment', {
         
         // frm.set_query('item_code', 'accessories', function(doc, cdt, cdn) {
         // return {
-        //     query: 'garments_app_v3.events.get_items_by_group.get_items_by_group',
+        //     query: 'garments_app_v3_ismail.events.get_items_by_group.get_items_by_group',
         //     filters: {
         //             parent_group: 'Trims'
         //         }
@@ -584,7 +584,7 @@ frappe.ui.form.on('Process Items', {
         if (!d.process_name) return;
 
         frappe.call({
-            method: 'garments_app_v3.events.get_avg_rate.get_avg_rate',
+            method: 'garments_app_v3_ismail.events.get_avg_rate.get_avg_rate',
             args: { item_code: d.process_name },
             callback: function(r) {
                 frappe.model.set_value(cdt, cdn, 'rate', r.message || 0);
@@ -848,7 +848,7 @@ function total_fabric_cost(frm) {
 
 function create_fabric_bom(frm) {
     frappe.call({
-        method: "garments_app_v3.events.create_fabric_bom.create_fabric_bom",
+        method: "garments_app_v3_ismail.events.create_fabric_bom.create_fabric_bom",
         args: { docname: frm.doc.name },
         freeze: true,
         freeze_message: __("Creating BOMs, please wait..."),

@@ -3,7 +3,7 @@ frappe.ui.form.on('Sales Order', {
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__('Towel Costing Sheet'), function() {
 				erpnext.utils.map_current_doc({
-					method: "garments_app_v3.garments_app.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
+					method: "garments_app_v3_ismail.garments_app.doctype.towel_costing_sheet.towel_costing_sheet.make_sales_order",
 					source_doctype: "Towel Costing Sheet",
 					target: frm,
 					setters: {},
@@ -119,7 +119,7 @@ function fetch_gsm(frm, cdt, cdn) {
 		return;
 	}
 	frappe.call({
-		method: "garments_app_v3.events.sales_order_dyeing_calc.get_gsm_from_tcs_api",
+		method: "garments_app_v3_ismail.events.sales_order_dyeing_calc.get_gsm_from_tcs_api",
 		args: { towel_costing_sheet: row.custom_towel_costing_sheet, item_code: row.item_code },
 		callback: (r) => {
 			frappe.model.set_value(cdt, cdn, "custom_gsm", r.message || 0);
@@ -140,7 +140,7 @@ function recalc_total_sets(frm) {
 
 function create_material_request(frm, request_for) {
 	frappe.call({
-		method: "garments_app_v3.events.create_material_request.make_material_request",
+		method: "garments_app_v3_ismail.events.create_material_request.make_material_request",
 		args: { sales_order: frm.doc.name, request_for: request_for },
 		freeze: true,
 		callback: (r) => {

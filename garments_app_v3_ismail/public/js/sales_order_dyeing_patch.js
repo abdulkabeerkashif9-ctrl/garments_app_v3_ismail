@@ -1,5 +1,5 @@
 /*
-Append this whole block to the END of garments_app_v3/public/js/sales_order.js
+Append this whole block to the END of garments_app_v3_ismail/public/js/sales_order.js
 (the file that already has your "Get Items From > Towel Costing Sheet"
 button). Nothing here replaces anything already in that file - these are
 new frappe.ui.form.on() handlers, and Frappe merges handlers registered

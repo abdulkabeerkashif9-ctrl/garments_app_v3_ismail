@@ -3,7 +3,7 @@ import re
 import frappe
 from frappe.utils import flt
 
-from garments_app_v3.events.create_material_request import get_total_ctn
+from garments_app_v3_ismail.events.create_material_request import get_total_ctn
 
 # Authoritative server-side recompute of the three new calculated fields,
 # run on every save - same "server is the source of truth, client-side JS

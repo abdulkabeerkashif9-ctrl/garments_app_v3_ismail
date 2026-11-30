@@ -1,5 +1,5 @@
-app_name = "garments_app_v3"
-app_title = "Garments App V3"
+app_name = "garments_app_v3_ismail"
+app_title = "Garments App V3 Ismail"
 app_publisher = "Tech Ventured"
 app_description = "this is new garments app"
 app_email = "safdar211@gamil.com"
@@ -12,24 +12,24 @@ doc_events = {
 # 		"on_trash": "method"
 #	},
 	"Purchase Order":{
-		"before_submit": "garments_app_v3.events.purchase_order.validate"
+		"before_submit": "garments_app_v3_ismail.events.purchase_order.validate"
 	},
 	"BOM": {
-		"validate": "garments_app_v3.events.bom.bom_validation_for_percentage_fields"
+		"validate": "garments_app_v3_ismail.events.bom.bom_validation_for_percentage_fields"
 	}
 	,
 	"Subcontracting Order": {
-		"validate": "garments_app_v3.events.subcontracting_order.calculate_total_reqiured_qty_and_no_bags"
+		"validate": "garments_app_v3_ismail.events.subcontracting_order.calculate_total_reqiured_qty_and_no_bags"
 	},
 	"Sales Order": {
-		"validate": "garments_app_v3.events.sales_order_dyeing_calc.calculate_dyeing_fields",
-		"on_submit": "garments_app_v3.events.create_dyeing_batches.create_batches_for_sales_order"
+		"validate": "garments_app_v3_ismail.events.sales_order_dyeing_calc.calculate_dyeing_fields",
+		"on_submit": "garments_app_v3_ismail.events.create_dyeing_batches.create_batches_for_sales_order"
 	},
 	"Towel Costing Sheet": {
 		# Added 2026-09-15 (feature v3) - computes the new Trims/Consumption
 		# and Costing Total tables' derived fields on every save. See
-		# garments_app_v3/events/towel_costing_totals.py for the formulas.
-		"validate": "garments_app_v3.events.towel_costing_totals.compute_costing_totals"
+		# garments_app_v3_ismail/events/towel_costing_totals.py for the formulas.
+		"validate": "garments_app_v3_ismail.events.towel_costing_totals.compute_costing_totals"
 	}
 }
 
@@ -42,15 +42,15 @@ doctype_js	= {
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/garments_app_v3/css/garments_app_v3.css"
-# app_include_js = "/assets/garments_app_v3/js/garments_app_v3.js"
+# app_include_css = "/assets/garments_app_v3_ismail/css/garments_app_v3_ismail.css"
+# app_include_js = "/assets/garments_app_v3_ismail/js/garments_app_v3_ismail.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/garments_app_v3/css/garments_app_v3.css"
-# web_include_js = "/assets/garments_app_v3/js/garments_app_v3.js"
+# web_include_css = "/assets/garments_app_v3_ismail/css/garments_app_v3_ismail.css"
+# web_include_js = "/assets/garments_app_v3_ismail/js/garments_app_v3_ismail.js"
 
 # include custom scss in every website theme (without file extension ".scss")
-# website_theme_scss = "garments_app_v3/public/scss/website"
+# website_theme_scss = "garments_app_v3_ismail/public/scss/website"
 
 # include js, css files in header of web form
 # webform_include_js = {"doctype": "public/js/doctype.js"}
@@ -87,43 +87,43 @@ doctype_js	= {
 
 # add methods and filters to jinja environment
 # jinja = {
-#	"methods": "garments_app_v3.utils.jinja_methods",
-#	"filters": "garments_app_v3.utils.jinja_filters"
+#	"methods": "garments_app_v3_ismail.utils.jinja_methods",
+#	"filters": "garments_app_v3_ismail.utils.jinja_filters"
 # }
 
 # Installation
 # ------------
 
-# before_install = "garments_app_v3.install.before_install"
-# after_install = "garments_app_v3.install.after_install"
+# before_install = "garments_app_v3_ismail.install.before_install"
+# after_install = "garments_app_v3_ismail.install.after_install"
 
 # Uninstallation
 # ------------
 
-# before_uninstall = "garments_app_v3.uninstall.before_uninstall"
-# after_uninstall = "garments_app_v3.uninstall.after_uninstall"
+# before_uninstall = "garments_app_v3_ismail.uninstall.before_uninstall"
+# after_uninstall = "garments_app_v3_ismail.uninstall.after_uninstall"
 
 # Integration Setup
 # ------------------
 # To set up dependencies/integrations with other apps
 # Name of the app being installed is passed as an argument
 
-# before_app_install = "garments_app_v3.utils.before_app_install"
-# after_app_install = "garments_app_v3.utils.after_app_install"
+# before_app_install = "garments_app_v3_ismail.utils.before_app_install"
+# after_app_install = "garments_app_v3_ismail.utils.after_app_install"
 
 # Integration Cleanup
 # -------------------
 # To clean up dependencies/integrations with other apps
 # Name of the app being uninstalled is passed as an argument
 
-# before_app_uninstall = "garments_app_v3.utils.before_app_uninstall"
-# after_app_uninstall = "garments_app_v3.utils.after_app_uninstall"
+# before_app_uninstall = "garments_app_v3_ismail.utils.before_app_uninstall"
+# after_app_uninstall = "garments_app_v3_ismail.utils.after_app_uninstall"
 
 # Desk Notifications
 # ------------------
 # See frappe.core.notifications.get_notification_config
 
-# notification_config = "garments_app_v3.notifications.get_notification_config"
+# notification_config = "garments_app_v3_ismail.notifications.get_notification_config"
 
 # Permissions
 # -----------
@@ -162,39 +162,39 @@ doctype_js	= {
 
 # scheduler_events = {
 #	"all": [
-#		"garments_app_v3.tasks.all"
+#		"garments_app_v3_ismail.tasks.all"
 #	],
 #	"daily": [
-#		"garments_app_v3.tasks.daily"
+#		"garments_app_v3_ismail.tasks.daily"
 #	],
 #	"hourly": [
-#		"garments_app_v3.tasks.hourly"
+#		"garments_app_v3_ismail.tasks.hourly"
 #	],
 #	"weekly": [
-#		"garments_app_v3.tasks.weekly"
+#		"garments_app_v3_ismail.tasks.weekly"
 #	],
 #	"monthly": [
-#		"garments_app_v3.tasks.monthly"
+#		"garments_app_v3_ismail.tasks.monthly"
 #	],
 # }
 
 # Testing
 # -------
 
-# before_tests = "garments_app_v3.install.before_tests"
+# before_tests = "garments_app_v3_ismail.install.before_tests"
 
 # Overriding Methods
 # ------------------------------
 #
 # override_whitelisted_methods = {
-#	"frappe.desk.doctype.event.event.get_events": "garments_app_v3.event.get_events"
+#	"frappe.desk.doctype.event.event.get_events": "garments_app_v3_ismail.event.get_events"
 # }
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
 # along with any modifications made in other Frappe apps
 # override_doctype_dashboards = {
-#	"Task": "garments_app_v3.task.get_dashboard_data"
+#	"Task": "garments_app_v3_ismail.task.get_dashboard_data"
 # }
 
 # exempt linked doctypes from being automatically cancelled
@@ -208,13 +208,13 @@ doctype_js	= {
 
 # Request Events
 # ----------------
-# before_request = ["garments_app_v3.utils.before_request"]
-# after_request = ["garments_app_v3.utils.after_request"]
+# before_request = ["garments_app_v3_ismail.utils.before_request"]
+# after_request = ["garments_app_v3_ismail.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["garments_app_v3.utils.before_job"]
-# after_job = ["garments_app_v3.utils.after_job"]
+# before_job = ["garments_app_v3_ismail.utils.before_job"]
+# after_job = ["garments_app_v3_ismail.utils.after_job"]
 
 # User Data Protection
 # --------------------
@@ -244,10 +244,10 @@ doctype_js	= {
 # --------------------------------
 
 # auth_hooks = [
-#	"garments_app_v3.auth.validate"
+#	"garments_app_v3_ismail.auth.validate"
 # ]
 # override_doctype_class = {
-# 	"Subcontracting Order": "garments_app_v3.overrides.OverriddenSubcontractingOrder"
+# 	"Subcontracting Order": "garments_app_v3_ismail.overrides.OverriddenSubcontractingOrder"
 # }
 
 

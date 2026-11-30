@@ -2,7 +2,7 @@
 // soon as Item Code is set - the "Rate (fetch from price list)" part of
 // your spec. Item Group comes along for free via fetch_from. Amount is a
 // local live preview only; the server recomputes it authoritatively in
-// garments_app_v3.garments_app.events.towel_costing_totals.compute_costing_totals
+// garments_app_v3_ismail.garments_app.events.towel_costing_totals.compute_costing_totals
 // on every save, same "server is the source of truth" pattern used
 // everywhere else in this project.
 frappe.ui.form.on("Towel Costing Sheet Trim", {
@@ -12,7 +12,7 @@ frappe.ui.form.on("Towel Costing Sheet Trim", {
 			return;
 		}
 		frappe.call({
-			method: "garments_app_v3.events.towel_costing_totals.get_most_recent_item_price",
+			method: "garments_app_v3_ismail.events.towel_costing_totals.get_most_recent_item_price",
 			args: { item_code: row.item_code },
 			callback: (r) => {
 				frappe.model.set_value(cdt, cdn, "rate", r.message || 0);
@@ -45,7 +45,7 @@ function recalc_amount(frm, cdt, cdn) {
 }
 
 // Gross Qty - live preview only, server recomputes authoritatively in
-// garments_app_v3.events.towel_costing_totals.compute_costing_totals (see
+// garments_app_v3_ismail.events.towel_costing_totals.compute_costing_totals (see
 // that file for the formula and the assumption it's flagged under).
 function recalc_gross_qty(frm, cdt, cdn) {
 	let row = locals[cdt][cdn];
