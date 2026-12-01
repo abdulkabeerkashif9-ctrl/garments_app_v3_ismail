@@ -17,35 +17,6 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 def execute():
 	create_custom_fields(
 		{
-			"Sales Order Item": [
-				{
-					"fieldname": "custom_total_packs",
-					"fieldtype": "Float",
-					"label": "Total Packs",
-					"insert_after": "custom_pcs_per_pack",
-					"read_only": 1,
-					"no_copy": 1,
-					"description": (
-						"= A Qty / Pcs per Pack. Recalculated on save. Used by the "
-						"Trims & Accessories Material Request for trims whose "
-						"Consumption Unit is Per Pack."
-					),
-				},
-				{
-					"fieldname": "custom_gsm",
-					"fieldtype": "Float",
-					"label": "GSM",
-					"insert_after": "custom_towel_costing_sheet",
-					"read_only": 1,
-					"no_copy": 1,
-					"description": (
-						"Fetched from the Towel Costing Sheet's Finish Item table "
-						"(the row whose Article matches this row's Item). "
-						"Recalculated on save and live when Item or Towel Costing "
-						"Sheet changes on the row."
-					),
-				},
-			],
 			"Item": [
 				{
 					"fieldname": "custom_meters_per_default_uom",

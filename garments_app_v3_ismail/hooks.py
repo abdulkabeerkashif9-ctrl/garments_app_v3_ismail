@@ -21,10 +21,6 @@ doc_events = {
 	"Subcontracting Order": {
 		"validate": "garments_app_v3_ismail.events.subcontracting_order.calculate_total_reqiured_qty_and_no_bags"
 	},
-	"Sales Order": {
-		"validate": "garments_app_v3_ismail.events.sales_order_dyeing_calc.calculate_dyeing_fields",
-		"on_submit": "garments_app_v3_ismail.events.create_dyeing_batches.create_batches_for_sales_order"
-	},
 	"Towel Costing Sheet": {
 		# Added 2026-09-15 (feature v3) - computes the new Trims/Consumption
 		# and Costing Total tables' derived fields on every save. See
@@ -34,8 +30,7 @@ doc_events = {
 }
 
 doctype_js	= {
-	"Item": "public/js/item.js",
-	"Sales Order": "public/js/sales_order.js"
+	"Item": "public/js/item.js"
 }
 
 # Includes in <head>

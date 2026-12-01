@@ -1,16 +1,5 @@
 {
- "custom_fields": [
-  {
-   "fieldname": "custom_total_sets",
-   "fieldtype": "Data",
-   "label": "Total Sets",
-   "insert_after": "customer_name",
-   "dt": "Sales Order",
-   "read_only": 1,
-   "no_copy": 1,
-   "description": "Highest Set used across the Items table, e.g. rows use up to Set 5 -> shows 'Set 5'. Recalculated on save."
-  }
- ],
+ "custom_fields": [],
  "custom_perms": [],
  "doctype": "Sales Order",
  "links": [],
