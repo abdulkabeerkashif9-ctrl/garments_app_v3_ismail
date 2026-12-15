@@ -1163,3 +1163,101 @@ function parse_sizes(value) {
     });
     return out;
 }
+
+// ---------------------------------------------------------------------------
+// Tech pack import: attach the buyer PDF in "Import Tech Pack" and the
+// article fields, fabric calculations and tech pack tables are filled from it.
+// ---------------------------------------------------------------------------
+var TECH_PACK_TABLES = ['tech_pack_sizes', 'tech_pack_colors', 'tech_pack_measurements', 'fabric_calculations'];
+
+frappe.ui.form.on('Inquiry Cost Sheet Garment', {
+    refresh(frm) {
+        if (frm.doc.import_tech_pack && frm.doc.docstatus === 0) {
+            frm.add_custom_button(__('Re-import Tech Pack'), () => import_tech_pack(frm));
+        }
+    },
+    import_tech_pack(frm) {
+        if (frm.doc.import_tech_pack) import_tech_pack(frm);
+    },
+    order_qty(frm) {
+        (frm.doc.tech_pack_sizes || []).forEach(row => {
+            frappe.model.set_value(row.doctype, row.name, 'qty',
+                Math.round(flt(frm.doc.order_qty) * flt(row.ratio) / 100));
+        });
+    }
+});
+
+function import_tech_pack(frm) {
+    const run = () => frappe.call({
+        method: 'garments_app_v3_ismail.events.tech_pack_import.import_tech_pack',
+        args: { file_url: frm.doc.import_tech_pack, order_qty: frm.doc.order_qty || 0 },
+        freeze: true,
+        freeze_message: __('Reading tech pack...'),
+        callback(r) {
+            if (r.message) apply_tech_pack(frm, r.message);
+        }
+    });
+
+    if ((frm.doc.fabric_calculations || []).length) {
+        frappe.confirm(
+            __('Fabric Calculations and the tech pack tables will be replaced with data from the tech pack. Continue?'),
+            run
+        );
+    } else {
+        run();
+    }
+}
+
+function apply_tech_pack(frm, payload) {
+    const fields = payload.fields || {};
+    // Plain values first, then links (which trigger fetches) one by one
+    const link_fields = ['buyer_name', 'product', 'size_range'];
+    const values = {};
+    Object.keys(fields).forEach(k => {
+        if (!link_fields.includes(k) && fields[k] !== undefined && fields[k] !== null && fields[k] !== '') {
+            values[k] = fields[k];
+        }
+    });
+
+    let chain = Promise.resolve(frm.set_value(values));
+    link_fields.forEach(k => {
+        if (fields[k]) chain = chain.then(() => frm.set_value(k, fields[k]));
+    });
+
+    chain.then(() => {
+        TECH_PACK_TABLES.forEach(table => {
+            const rows = (payload.tables || {})[table];
+            if (!rows) return;
+            frm.clear_table(table);
+            rows.forEach(row => {
+                const child = frm.add_child(table);
+                Object.keys(row).forEach(k => { child[k] = row[k]; });
+            });
+            frm.refresh_field(table);
+        });
+
+        // refresh the fabric totals that the Fabric Calculations grid normally drives
+        try {
+            total_fabric_1(frm);
+            total_fabric_2(frm);
+            total_fabric_3(frm);
+            total_fabric_4(frm);
+            gross_weight(frm);
+        } catch (e) {
+            console.warn('fabric totals', e);
+        }
+        frm.dirty();
+
+        const t = payload.tables || {};
+        let msg = __('Tech pack imported: {0} sizes, {1} colors, {2} measurements, {3} fabric rows.',
+            [(t.tech_pack_sizes || []).length, (t.tech_pack_colors || []).length,
+             (t.tech_pack_measurements || []).length, (t.fabric_calculations || []).length]);
+        if ((payload.warnings || []).length) {
+            msg += '<br><br><b>' + __('Please check:') + '</b><ul><li>'
+                + payload.warnings.map(frappe.utils.escape_html).join('</li><li>') + '</li></ul>';
+            frappe.msgprint({ title: __('Tech Pack Imported'), message: msg, indicator: 'orange' });
+        } else {
+            frappe.show_alert({ message: msg, indicator: 'green' }, 7);
+        }
+    });
+}

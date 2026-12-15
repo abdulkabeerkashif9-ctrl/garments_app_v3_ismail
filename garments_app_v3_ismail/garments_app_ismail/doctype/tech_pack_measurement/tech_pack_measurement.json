@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "description",
+  "tolerance",
+  "base_size_value",
+  "size_values"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code"
+  },
+  {
+   "columns": 4,
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Description"
+  },
+  {
+   "columns": 1,
+   "fieldname": "tolerance",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "+/-"
+  },
+  {
+   "columns": 1,
+   "fieldname": "base_size_value",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Base Size"
+  },
+  {
+   "columns": 3,
+   "fieldname": "size_values",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "All Sizes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-15 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Garments App Ismail",
+ "name": "Tech Pack Measurement",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
