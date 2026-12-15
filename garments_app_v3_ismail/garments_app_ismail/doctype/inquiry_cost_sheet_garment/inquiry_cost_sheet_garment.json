@@ -31,31 +31,6 @@
   "season",
   "pdm_key",
   "size_range",
-  "tech_pack_section",
-  "tp_brand",
-  "tp_department",
-  "tp_negotiation_round",
-  "tp_product_manager",
-  "tp_buyer_item_no",
-  "tp_cb1",
-  "tp_fabric_quality",
-  "tp_composition",
-  "tp_fabric_type",
-  "tp_gsm",
-  "tp_cb2",
-  "tp_base_size",
-  "tp_washing_instructions",
-  "tp_based_on",
-  "tp_sb_text",
-  "tp_construction_details",
-  "tp_cb3",
-  "tp_fabric_construction",
-  "tp_sb_sizes",
-  "tech_pack_sizes",
-  "tp_cb4",
-  "tech_pack_colors",
-  "tp_sb_measure",
-  "tech_pack_measurements",
   "fabric_calculation_section",
   "fabric_calculations",
   "section_break_z3w81",
@@ -833,139 +808,6 @@
    "fieldname": "import_tech_pack",
    "fieldtype": "Attach",
    "label": "Import Tech Pack"
-  },
-  {
-   "collapsible": 1,
-   "depends_on": "eval:doc.import_tech_pack || doc.tp_brand",
-   "fieldname": "tech_pack_section",
-   "fieldtype": "Section Break",
-   "label": "Tech Pack Details"
-  },
-  {
-   "fieldname": "tp_brand",
-   "fieldtype": "Data",
-   "label": "Brand",
-   "read_only": 0
-  },
-  {
-   "fieldname": "tp_department",
-   "fieldtype": "Data",
-   "label": "Buyer Department"
-  },
-  {
-   "fieldname": "tp_negotiation_round",
-   "fieldtype": "Data",
-   "label": "Negotiation Round"
-  },
-  {
-   "fieldname": "tp_product_manager",
-   "fieldtype": "Data",
-   "label": "Buyer Product Manager"
-  },
-  {
-   "fieldname": "tp_buyer_item_no",
-   "fieldtype": "Data",
-   "label": "Buyer Item No"
-  },
-  {
-   "fieldname": "tp_cb1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "tp_fabric_quality",
-   "fieldtype": "Data",
-   "label": "Fabric Quality"
-  },
-  {
-   "fieldname": "tp_composition",
-   "fieldtype": "Data",
-   "label": "Composition"
-  },
-  {
-   "fieldname": "tp_fabric_type",
-   "fieldtype": "Data",
-   "label": "Fabric Type"
-  },
-  {
-   "fieldname": "tp_gsm",
-   "fieldtype": "Float",
-   "label": "GSM"
-  },
-  {
-   "fieldname": "tp_cb2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "tp_base_size",
-   "fieldtype": "Data",
-   "label": "Base Size (for consumption)"
-  },
-  {
-   "fieldname": "tp_washing_instructions",
-   "fieldtype": "Data",
-   "label": "Washing Instructions"
-  },
-  {
-   "fieldname": "tp_based_on",
-   "fieldtype": "Data",
-   "label": "Based On Pattern"
-  },
-  {
-   "collapsible": 1,
-   "depends_on": "eval:doc.tp_construction_details || doc.tp_fabric_construction",
-   "fieldname": "tp_sb_text",
-   "fieldtype": "Section Break",
-   "label": "Construction Details"
-  },
-  {
-   "fieldname": "tp_construction_details",
-   "fieldtype": "Long Text",
-   "label": "Garment Construction"
-  },
-  {
-   "fieldname": "tp_cb3",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "tp_fabric_construction",
-   "fieldtype": "Long Text",
-   "label": "Fabric Construction / Care"
-  },
-  {
-   "collapsible": 1,
-   "depends_on": "eval:(doc.tech_pack_sizes || []).length || (doc.tech_pack_colors || []).length",
-   "fieldname": "tp_sb_sizes",
-   "fieldtype": "Section Break",
-   "label": "Tech Pack Sizes & Colors"
-  },
-  {
-   "fieldname": "tech_pack_sizes",
-   "fieldtype": "Table",
-   "label": "Size Ratio",
-   "options": "Tech Pack Size"
-  },
-  {
-   "fieldname": "tp_cb4",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "tech_pack_colors",
-   "fieldtype": "Table",
-   "label": "Colors",
-   "options": "Tech Pack Color"
-  },
-  {
-   "collapsible": 1,
-   "depends_on": "eval:(doc.tech_pack_measurements || []).length",
-   "fieldname": "tp_sb_measure",
-   "fieldtype": "Section Break",
-   "label": "Tech Pack Measurements (cm)"
-  },
-  {
-   "fieldname": "tech_pack_measurements",
-   "fieldtype": "Table",
-   "label": "Measurements",
-   "options": "Tech Pack Measurement"
   }
  ],
  "index_web_pages_for_search": 1,
@@ -985,7 +827,7 @@
    "link_fieldname": "custom_inquiry_cost_sheet_garment"
   }
  ],
- "modified": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-15 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Garments App Ismail",
  "name": "Inquiry Cost Sheet Garment",

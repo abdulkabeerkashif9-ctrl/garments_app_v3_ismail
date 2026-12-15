@@ -1166,10 +1166,8 @@ function parse_sizes(value) {
 
 // ---------------------------------------------------------------------------
 // Tech pack import: attach the buyer PDF in "Import Tech Pack" and the
-// article fields, fabric calculations and tech pack tables are filled from it.
+// existing article fields and Fabric Calculations are filled from it.
 // ---------------------------------------------------------------------------
-var TECH_PACK_TABLES = ['tech_pack_sizes', 'tech_pack_colors', 'tech_pack_measurements', 'fabric_calculations'];
-
 frappe.ui.form.on('Inquiry Cost Sheet Garment', {
     refresh(frm) {
         if (frm.doc.import_tech_pack && frm.doc.docstatus === 0) {
@@ -1178,12 +1176,6 @@ frappe.ui.form.on('Inquiry Cost Sheet Garment', {
     },
     import_tech_pack(frm) {
         if (frm.doc.import_tech_pack) import_tech_pack(frm);
-    },
-    order_qty(frm) {
-        (frm.doc.tech_pack_sizes || []).forEach(row => {
-            frappe.model.set_value(row.doctype, row.name, 'qty',
-                Math.round(flt(frm.doc.order_qty) * flt(row.ratio) / 100));
-        });
     }
 });
 
@@ -1200,7 +1192,7 @@ function import_tech_pack(frm) {
 
     if ((frm.doc.fabric_calculations || []).length) {
         frappe.confirm(
-            __('Fabric Calculations and the tech pack tables will be replaced with data from the tech pack. Continue?'),
+            __('Fabric Calculations will be replaced with data from the tech pack. Continue?'),
             run
         );
     } else {
@@ -1210,33 +1202,28 @@ function import_tech_pack(frm) {
 
 function apply_tech_pack(frm, payload) {
     const fields = payload.fields || {};
-    // Plain values first, then links (which trigger fetches) one by one
-    const link_fields = ['buyer_name', 'product', 'size_range'];
+    // Links first: Article fetches style/description, which the tech pack values then override
+    const link_fields = ['buyer_name', 'article_no', 'style', 'product', 'size_range'];
     const values = {};
     Object.keys(fields).forEach(k => {
-        if (!link_fields.includes(k) && fields[k] !== undefined && fields[k] !== null && fields[k] !== '') {
-            values[k] = fields[k];
-        }
+        if (!link_fields.includes(k) && fields[k]) values[k] = fields[k];
     });
 
-    let chain = Promise.resolve(frm.set_value(values));
+    let chain = Promise.resolve();
     link_fields.forEach(k => {
         if (fields[k]) chain = chain.then(() => frm.set_value(k, fields[k]));
     });
+    chain = chain.then(() => frappe.timeout(0.5)).then(() => frm.set_value(values));
 
     chain.then(() => {
-        TECH_PACK_TABLES.forEach(table => {
-            const rows = (payload.tables || {})[table];
-            if (!rows) return;
-            frm.clear_table(table);
-            rows.forEach(row => {
-                const child = frm.add_child(table);
-                Object.keys(row).forEach(k => { child[k] = row[k]; });
-            });
-            frm.refresh_field(table);
+        const rows = (payload.tables || {}).fabric_calculations || [];
+        frm.clear_table('fabric_calculations');
+        rows.forEach(row => {
+            const child = frm.add_child('fabric_calculations');
+            Object.keys(row).forEach(k => { child[k] = row[k]; });
         });
+        frm.refresh_field('fabric_calculations');
 
-        // refresh the fabric totals that the Fabric Calculations grid normally drives
         try {
             total_fabric_1(frm);
             total_fabric_2(frm);
@@ -1248,10 +1235,8 @@ function apply_tech_pack(frm, payload) {
         }
         frm.dirty();
 
-        const t = payload.tables || {};
-        let msg = __('Tech pack imported: {0} sizes, {1} colors, {2} measurements, {3} fabric rows.',
-            [(t.tech_pack_sizes || []).length, (t.tech_pack_colors || []).length,
-             (t.tech_pack_measurements || []).length, (t.fabric_calculations || []).length]);
+        let msg = __('Tech pack imported. Fabric Calculations: {0} row(s), base size {1}.',
+            [rows.length, payload.base_size || '-']);
         if ((payload.warnings || []).length) {
             msg += '<br><br><b>' + __('Please check:') + '</b><ul><li>'
                 + payload.warnings.map(frappe.utils.escape_html).join('</li><li>') + '</li></ul>';

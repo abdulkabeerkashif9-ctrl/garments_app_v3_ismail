@@ -6,6 +6,8 @@ The parser targets the bonprix "Export_<style>_<id>.pdf" layout:
   p3  material data (fabric quality, composition, fabric type, GSM)
   p7+ sketch / measurement pages (season, description, measures table)
 
+Only existing ICSG fields and the Fabric Calculations table are filled.
+
 `parse_tech_pack_text` is pure Python (no frappe) so it can be unit tested;
 `import_tech_pack` is the whitelisted entry point used by the form.
 """
@@ -302,111 +304,81 @@ def fabric_consumption(data, base_size):
 
 
 def build_payload(data, order_qty=0, resolve=None):
-	"""Map parsed data onto ICSG fields / child tables.
+	"""Map parsed data onto the existing ICSG fields and Fabric Calculations.
 
 	`resolve(doctype, value)` returns an existing record name or None.
+	Nothing is created: unknown masters are reported in `warnings`.
 	"""
 	resolve = resolve or (lambda doctype, value: None)
-	order_qty = _num(order_qty)
 	base_size = pick_base_size(data)
 	material = data["materials"][0] if data["materials"] else {}
 	warnings = []
 
+	description = data["description"] or data["item_description"]
+	if material:
+		fabric = " ".join(
+			str(v)
+			for v in (
+				material.get("composition"),
+				material.get("fabric_type"),
+				f"{material['gsm']:g} GSM" if material.get("gsm") else "",
+				f"({material['fabric_quality']})" if material.get("fabric_quality") else "",
+			)
+			if v
+		)
+		description = f"{description}\nFabric: {fabric}" if description else f"Fabric: {fabric}"
+
 	fields = {
 		"product_name": data["style_name"] or data["description"],
-		"product_description": data["description"] or data["item_description"],
+		"product_description": description,
 		"season": data["season"],
 		"pdm_key": data["style_no"],
-		"tp_brand": data["brand"],
-		"tp_department": data["department"],
-		"tp_negotiation_round": data["negotiation_round"],
-		"tp_product_manager": data["product_manager"],
-		"tp_buyer_item_no": data["buyer_item_no"],
-		"tp_based_on": data["based_on"],
-		"tp_fabric_quality": material.get("fabric_quality", ""),
-		"tp_composition": material.get("composition", ""),
-		"tp_fabric_type": material.get("fabric_type", ""),
-		"tp_gsm": material.get("gsm", 0),
-		"tp_base_size": base_size,
-		"tp_washing_instructions": data["washing_instructions"],
-		"tp_construction_details": data["construction_details"],
-		"tp_fabric_construction": material.get("construction", ""),
 	}
 
-	buyer = resolve("Customer", data["brand"])
-	if buyer:
-		fields["buyer_name"] = buyer
-	elif data["brand"]:
-		warnings.append(f"Customer '{data['brand']}' not found, buyer not set.")
+	def link(fieldname, doctype, *candidates, label=None):
+		for value in candidates:
+			name = resolve(doctype, value)
+			if name:
+				fields[fieldname] = name
+				return name
+		shown = next((c for c in candidates if c), "")
+		if shown:
+			warnings.append(f"{label or doctype} '{shown}' not found, {fieldname} not set.")
 
-	for candidate in (data["style_name"], data["description"]):
-		product = resolve("Product Type", candidate)
-		if product:
-			fields["product"] = product
-			break
-
-	size_names = [s["size"] for s in data["sizes"]]
-	if size_names:
-		size_range = resolve("Size", f"{size_names[0]}-{size_names[-1]}") or resolve(
-			"Size", " - ".join([size_names[0], size_names[-1]])
-		)
-		if size_range:
-			fields["size_range"] = size_range
-
-	sizes = [
-		{
-			"size": s["size"],
-			"size_label": s.get("size_label", ""),
-			"ratio": s.get("ratio", 0),
-			"qty": round(order_qty * (s.get("ratio") or 0) / 100) if order_qty else 0,
-		}
-		for s in data["sizes"]
-	]
-
-	colors = []
-	for c in data["colors"]:
-		row = dict(c)
-		row["is_body_color"] = 1 if "body" in (c.get("remark") or "").lower() else 0
-		row["color"] = resolve("Color", c["color_name"]) or ""
-		if not row["color"]:
-			warnings.append(f"Color '{c['color_name']}' not found in Color master.")
-		colors.append(row)
-
-	measurements = [
-		{
-			"code": r["code"],
-			"description": r["description"],
-			"tolerance": r["tolerance"],
-			"base_size_value": r["values"].get(base_size, 0),
-			"size_values": ", ".join(f"{k}: {v:g}" for k, v in r["values"].items()),
-		}
-		for r in data["measurements"]
-	]
+	link("buyer_name", "Customer", data["brand"])
+	link("article_no", "Article", data["style_no"])
+	link("style", "Style", data["style_name"])
+	link("product", "Product Type", data["style_name"], data["description"])
+	sizes = [s["size"] for s in data["sizes"]] or data["measurement_sizes"]
+	if sizes:
+		link("size_range", "Size", f"{sizes[0]}-{sizes[-1]}", f"{sizes[0]} - {sizes[-1]}", f"{sizes[0]}/{sizes[-1]}")
 
 	fabric_calculations = []
 	if data["measurements"] or material:
 		calc = fabric_consumption(data, base_size)
-		part = resolve("Part", material.get("component") == "shell" and "Body" or material.get("component", ""))
-		part = part or resolve("Part", "Body")
-		# Colours remarked "Body" are the fabric colours; the rest are print/trim
-		# colours. Without any "Body" remark every colour is treated as a fabric colour.
-		fabric_colors = [c for c in colors if "body" in (c.get("remark") or "").lower()]
-		for c in fabric_colors or colors or [{"color": ""}]:
+		calc["part"] = resolve("Part", "Body") or ""
+		calc["item_code"] = (
+			resolve("Item", material.get("fabric_quality", "")) if material.get("fabric_quality") else None
+		) or ""
+		if material.get("fabric_quality") and not calc["item_code"]:
+			warnings.append(f"Fabric item '{material['fabric_quality']}' not found, Fabric Item not set.")
+
+		# Colours remarked "Body" are the fabric colours; the rest are print colours.
+		body = [c for c in data["colors"] if "body" in (c.get("remark") or "").lower()]
+		for c in body or data["colors"] or [{}]:
 			row = dict(calc)
-			row["color"] = c.get("color") or ""
-			row["part"] = part or ""
+			name = c.get("color_name", "")
+			row["color"] = (resolve("Color", name) if name else None) or ""
+			if name and not row["color"]:
+				warnings.append(f"Color '{name}' not found, color not set.")
 			fabric_calculations.append(row)
 		if not calc["gross_dzn"]:
 			warnings.append("Could not estimate Gross/Dzn: enter it manually in Fabric Calculations.")
 
 	return {
 		"fields": fields,
-		"tables": {
-			"tech_pack_sizes": sizes,
-			"tech_pack_colors": colors,
-			"tech_pack_measurements": measurements,
-			"fabric_calculations": fabric_calculations,
-		},
+		"tables": {"fabric_calculations": fabric_calculations},
+		"base_size": base_size,
 		"warnings": warnings,
 	}
 
@@ -435,6 +407,8 @@ def _resolve(doctype, value):
 		return name
 	if doctype == "Customer":
 		return frappe.db.get_value("Customer", {"customer_name": value}, "name")
+	if doctype == "Item":
+		return frappe.db.get_value("Item", {"item_name": value, "disabled": 0}, "name")
 	return None
 
 
