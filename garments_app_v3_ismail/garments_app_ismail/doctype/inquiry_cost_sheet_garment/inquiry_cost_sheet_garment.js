@@ -1186,7 +1186,12 @@ function import_tech_pack(frm) {
         freeze: true,
         freeze_message: __('Reading tech pack...'),
         callback(r) {
-            if (r.message) apply_tech_pack(frm, r.message);
+            if (!r.message) return;
+            if ((r.message.unresolved || []).length) {
+                resolve_tech_pack_masters(frm, r.message);
+            } else {
+                apply_tech_pack(frm, r.message);
+            }
         }
     });
 
@@ -1198,6 +1203,108 @@ function import_tech_pack(frm) {
     } else {
         run();
     }
+}
+
+// Popup for masters missing in the system: pick a replacement or create new.
+function resolve_tech_pack_masters(frm, payload) {
+    const rows = payload.unresolved;
+    const needs_group = dt => ['Item', 'Article'].includes(dt);
+    const fields = [];
+
+    rows.forEach((u, i) => {
+        fields.push(
+            { fieldtype: 'Section Break', label: `${__(u.label)}: ${u.value}` +
+                (u.create && u.create.pantone ? ` (Pantone ${u.create.pantone})` : '') },
+            { fieldtype: 'Link', fieldname: `rep_${i}`, label: __('Select Existing {0}', [__(u.doctype)]),
+              options: u.doctype, depends_on: `eval:!doc.create_${i}`,
+              get_query: u.doctype === 'Item' && u.create && u.create.item_group === 'Fabric'
+                  ? () => ({ filters: [['Item', 'item_group', 'in', ['Fabric', 'Dyed Fabric']]] }) : null },
+            { fieldtype: 'Column Break' },
+            { fieldtype: 'Check', fieldname: `create_${i}`, label: __('Create New') },
+            { fieldtype: 'Data', fieldname: `name_${i}`, label: __('New {0} Name', [__(u.doctype)]),
+              default: u.value, depends_on: `eval:doc.create_${i}`, mandatory_depends_on: `eval:doc.create_${i}` }
+        );
+        if (needs_group(u.doctype)) {
+            fields.push(
+                { fieldtype: 'Link', fieldname: `group_${i}`, label: __('Item Group'), options: 'Item Group',
+                  default: (u.create && u.create.item_group) || '',
+                  depends_on: `eval:doc.create_${i}`, mandatory_depends_on: `eval:doc.create_${i}` },
+                { fieldtype: 'Link', fieldname: `uom_${i}`, label: __('UOM'), options: 'UOM',
+                  default: (u.create && u.create.uom) || '',
+                  depends_on: `eval:doc.create_${i}`, mandatory_depends_on: `eval:doc.create_${i}` }
+            );
+        }
+        if (u.doctype === 'Color') {
+            fields.push({ fieldtype: 'Color', fieldname: `hex_${i}`, label: __('Color Code'),
+                          depends_on: `eval:doc.create_${i}` });
+        }
+    });
+
+    const d = new frappe.ui.Dialog({
+        title: __('Missing Master Data in Tech Pack'),
+        size: 'large',
+        fields: [{ fieldtype: 'HTML', options:
+            `<p class="text-muted">${__('These records from the tech pack do not exist. Select an existing record to use instead, or tick Create New. Rows left empty are skipped.')}</p>` }]
+            .concat(fields),
+        primary_action_label: __('Apply'),
+        primary_action(values) {
+            const chosen = {};
+            const to_create = [];
+            rows.forEach((u, i) => {
+                if (values[`create_${i}`]) {
+                    to_create.push(Object.assign({}, u.create || {}, {
+                        key: u.key, doctype: u.doctype, name: values[`name_${i}`],
+                        item_group: values[`group_${i}`], uom: values[`uom_${i}`],
+                        color_code: values[`hex_${i}`]
+                    }));
+                } else if (values[`rep_${i}`]) {
+                    chosen[u.key] = values[`rep_${i}`];
+                }
+            });
+
+            const finish = created => {
+                Object.assign(chosen, created || {});
+                d.hide();
+                const skipped = [];
+                rows.forEach(u => {
+                    const name = chosen[u.key];
+                    if (!name) { skipped.push(`${__(u.label)} '${u.value}'`); return; }
+                    u.targets.forEach(t => {
+                        if (t.field && !t.table) {
+                            payload.fields[t.field] = name;
+                        } else {
+                            ((payload.tables || {})[t.table] || []).forEach((row, idx) => {
+                                if (t.row === undefined || t.row === idx) row[t.field] = name;
+                            });
+                        }
+                    });
+                });
+                payload.warnings = (payload.warnings || []).concat(
+                    skipped.map(s => __('{0} not set (skipped).', [s])));
+                if (Object.keys(created || {}).length) {
+                    frappe.show_alert({ message: __('{0} master record(s) created.', [Object.keys(created).length]), indicator: 'green' });
+                }
+                apply_tech_pack(frm, payload);
+            };
+
+            if (!to_create.length) return finish({});
+            frappe.call({
+                method: 'garments_app_v3_ismail.events.tech_pack_import.create_tech_pack_masters',
+                args: { rows: to_create },
+                freeze: true,
+                freeze_message: __('Creating master data...'),
+                callback(r) { finish(r.message || {}); }
+            });
+        },
+        secondary_action_label: __('Skip All'),
+        secondary_action() {
+            d.hide();
+            payload.warnings = (payload.warnings || []).concat(
+                rows.map(u => __('{0} not set (skipped).', [`${__(u.label)} '${u.value}'`])));
+            apply_tech_pack(frm, payload);
+        }
+    });
+    d.show();
 }
 
 function apply_tech_pack(frm, payload) {

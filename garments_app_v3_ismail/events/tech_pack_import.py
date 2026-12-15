@@ -307,7 +307,7 @@ def build_payload(data, order_qty=0, resolve=None):
 	"""Map parsed data onto the existing ICSG fields and Fabric Calculations.
 
 	`resolve(doctype, value)` returns an existing record name or None.
-	Nothing is created: unknown masters are reported in `warnings`.
+	Nothing is created here: unknown masters are returned in `unresolved`.
 	"""
 	resolve = resolve or (lambda doctype, value: None)
 	base_size = pick_base_size(data)
@@ -335,42 +335,77 @@ def build_payload(data, order_qty=0, resolve=None):
 		"pdm_key": data["style_no"],
 	}
 
-	def link(fieldname, doctype, *candidates, label=None):
+	# Masters that don't exist yet: the form asks the user to pick a
+	# replacement or create them, then puts the result into `targets`.
+	unresolved = {}
+
+	def missing(doctype, value, target, label=None, **create):
+		key = f"{doctype}::{value}"
+		entry = unresolved.setdefault(
+			key,
+			{"key": key, "doctype": doctype, "value": value, "label": label or doctype, "targets": [], "create": create},
+		)
+		entry["targets"].append(target)
+
+	def link(fieldname, doctype, *candidates, label=None, **create):
+		candidates = [c for c in candidates if c]
 		for value in candidates:
 			name = resolve(doctype, value)
 			if name:
 				fields[fieldname] = name
-				return name
-		shown = next((c for c in candidates if c), "")
-		if shown:
-			warnings.append(f"{label or doctype} '{shown}' not found, {fieldname} not set.")
+				return
+		if candidates:
+			missing(doctype, candidates[0], {"field": fieldname}, label, **create)
 
-	link("buyer_name", "Customer", data["brand"])
-	link("article_no", "Article", data["style_no"])
-	link("style", "Style", data["style_name"])
-	link("product", "Product Type", data["style_name"], data["description"])
+	link("buyer_name", "Customer", data["brand"], label="Buyer (Customer)")
+	link(
+		"article_no",
+		"Article",
+		data["style_no"],
+		label="Article",
+		article_name=data["style_name"] or data["style_no"],
+		article_description=data["description"],
+		gsm=material.get("gsm") or 0,
+		item_group="",
+		uom="",
+	)
+	link("style", "Style", data["style_name"], label="Style")
+	link("product", "Product Type", data["style_name"], data["description"], label="Product Type")
 	sizes = [s["size"] for s in data["sizes"]] or data["measurement_sizes"]
 	if sizes:
-		link("size_range", "Size", f"{sizes[0]}-{sizes[-1]}", f"{sizes[0]} - {sizes[-1]}", f"{sizes[0]}/{sizes[-1]}")
+		link(
+			"size_range", "Size", f"{sizes[0]}-{sizes[-1]}", f"{sizes[0]} - {sizes[-1]}", f"{sizes[0]}/{sizes[-1]}",
+			label="Size Range",
+		)
 
 	fabric_calculations = []
 	if data["measurements"] or material:
 		calc = fabric_consumption(data, base_size)
+
 		calc["part"] = resolve("Part", "Body") or ""
-		calc["item_code"] = (
-			resolve("Item", material.get("fabric_quality", "")) if material.get("fabric_quality") else None
-		) or ""
-		if material.get("fabric_quality") and not calc["item_code"]:
-			warnings.append(f"Fabric item '{material['fabric_quality']}' not found, Fabric Item not set.")
+		if not calc["part"]:
+			missing("Part", "Body", {"table": "fabric_calculations", "field": "part"}, "Part")
+
+		quality = material.get("fabric_quality", "")
+		calc["item_code"] = (resolve("Item", quality) if quality else None) or ""
+		if quality and not calc["item_code"]:
+			missing(
+				"Item", quality, {"table": "fabric_calculations", "field": "item_code"}, "Fabric Item",
+				item_name=" ".join(filter(None, [quality, material.get("composition"), material.get("fabric_type")])),
+				item_group="Fabric", uom="Kg",
+			)
 
 		# Colours remarked "Body" are the fabric colours; the rest are print colours.
 		body = [c for c in data["colors"] if "body" in (c.get("remark") or "").lower()]
-		for c in body or data["colors"] or [{}]:
+		for idx, c in enumerate(body or data["colors"] or [{}]):
 			row = dict(calc)
 			name = c.get("color_name", "")
 			row["color"] = (resolve("Color", name) if name else None) or ""
 			if name and not row["color"]:
-				warnings.append(f"Color '{name}' not found, color not set.")
+				missing(
+					"Color", name, {"table": "fabric_calculations", "field": "color", "row": idx}, "Color",
+					pantone=c.get("pantone_code", ""),
+				)
 			fabric_calculations.append(row)
 		if not calc["gross_dzn"]:
 			warnings.append("Could not estimate Gross/Dzn: enter it manually in Fabric Calculations.")
@@ -379,6 +414,7 @@ def build_payload(data, order_qty=0, resolve=None):
 		"fields": fields,
 		"tables": {"fabric_calculations": fabric_calculations},
 		"base_size": base_size,
+		"unresolved": list(unresolved.values()),
 		"warnings": warnings,
 	}
 
@@ -442,3 +478,94 @@ def import_tech_pack(file_url, order_qty=0):
 		frappe.throw(_("No tech pack data found in this PDF."))
 
 	return build_payload(data, order_qty=order_qty, resolve=_resolve)
+
+
+def _create_master(row):
+	"""Create one master record for the tech pack popup. Returns its name."""
+	import frappe
+	from frappe import _
+
+	doctype, name = row.get("doctype"), (row.get("name") or "").strip()
+	if not name:
+		frappe.throw(_("Enter a name for the new {0}.").format(_(doctype)))
+	existing = _resolve(doctype, name)
+	if existing:
+		return existing
+
+	if doctype == "Customer":
+		doc = frappe.get_doc({
+			"doctype": "Customer",
+			"customer_name": name,
+			"customer_type": "Company",
+			"customer_group": frappe.db.get_single_value("Selling Settings", "customer_group")
+			or frappe.db.get_value("Customer Group", {"is_group": 0}, "name")
+			or "All Customer Groups",
+			"territory": frappe.db.get_single_value("Selling Settings", "territory")
+			or frappe.db.get_value("Territory", {"is_group": 0}, "name")
+			or "All Territories",
+		})
+	elif doctype == "Item":
+		if not (row.get("item_group") and row.get("uom")):
+			frappe.throw(_("Item Group and UOM are required to create Item {0}.").format(name))
+		doc = frappe.get_doc({
+			"doctype": "Item",
+			"item_code": name,
+			"item_name": (row.get("item_name") or name)[:140],
+			"item_group": row["item_group"],
+			"stock_uom": row["uom"],
+			"is_stock_item": 1,
+		})
+	elif doctype == "Article":
+		if not (row.get("item_group") and row.get("uom")):
+			frappe.throw(_("Item Group and UOM are required to create Article {0}.").format(name))
+		doc = frappe.get_doc({
+			"doctype": "Article",
+			"article_code": name,
+			"article_name": row.get("article_name") or name,
+			"article_description": row.get("article_description") or "",
+			"gsm": row.get("gsm") or 0,
+			"item_group": row["item_group"],
+			"default_uom": row["uom"],
+			"maintain_stock": 1,
+		})
+	elif doctype == "Color":
+		doc = frappe.get_doc({"doctype": "Color", "color": row.get("color_code") or "#808080"})
+		doc.insert(set_name=name)
+		return doc.name
+	else:
+		# Style, Size, Product Type, Part ... are named from one field
+		meta = frappe.get_meta(doctype)
+		doc = frappe.new_doc(doctype)
+		autoname = meta.autoname or ""
+		if autoname.startswith("field:"):
+			doc.set(autoname[len("field:"):], name)
+		elif meta.title_field:
+			doc.set(meta.title_field, name)
+		if autoname.lower() == "prompt" or not autoname.startswith("field:"):
+			doc.insert(set_name=name)
+			return doc.name
+
+	doc.insert()
+	return doc.name
+
+
+@_whitelist
+def create_tech_pack_masters(rows):
+	"""Create the masters ticked "Create New" in the tech pack popup.
+
+	rows: [{key, doctype, name, item_group?, uom?, color_code?, ...}]
+	Returns {key: created_name}. Uses the user's own create permissions.
+	"""
+	import json
+
+	import frappe
+
+	if isinstance(rows, str):
+		rows = json.loads(rows)
+	allowed = {"Customer", "Article", "Style", "Product Type", "Size", "Part", "Item", "Color"}
+	created = {}
+	for row in rows or []:
+		if row.get("doctype") not in allowed:
+			frappe.throw(frappe._("Cannot create {0} from a tech pack.").format(row.get("doctype")))
+		created[row["key"]] = _create_master(row)
+	return created
